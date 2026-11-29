@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사다리타기</title>
+  <style>
+    :root {
+      --bg-0: #070b14;
+      --bg-1: #0e1526;
+      --surface: rgba(16, 24, 42, 0.78);
+      --surface-strong: rgba(22, 32, 54, 0.92);
+      --card: rgba(255, 255, 255, 0.045);
+      --card-hover: rgba(255, 255, 255, 0.09);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.3);
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --rail: rgba(148, 163, 184, 0.28);
+      --rung: rgba(148, 163, 184, 0.5);
+      --shadow-board: 0 28px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Pretendard", "SUIT", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      background-color: var(--bg-0);
+      background-image:
+        radial-gradient(ellipse 60% 45% at 15% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(ellipse 55% 45% at 85% 10%, rgba(244, 114, 182, 0.13), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(129, 140, 248, 0.12), transparent 70%),
+        linear-gradient(180deg, #090e1c 0%, #070b14 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1040px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(244, 114, 182, 0.2));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 10%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .stepper-btn {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 17px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+    }
+
+    .stepper-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
+    .count-badge {
+      min-width: 38px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    .btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: rgba(30, 41, 66, 0.92);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn.is-active {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+
+    .btn-primary {
+      height: 44px;
+      padding: 0 24px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #f472b6 100%);
+      color: #060a14;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      box-shadow: 0 10px 30px rgba(129, 140, 248, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #56ccfb 0%, #95a0fa 55%, #f688c2 100%);
+      color: #060a14;
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 14px 36px rgba(129, 140, 248, 0.46);
+    }
+
+    /* Main Board */
+    .board {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow-board);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .board::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.5), rgba(244, 114, 182, 0.5), transparent);
+      pointer-events: none;
+    }
+
+    .section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 22px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+    }
+
+    .section-bar-bottom {
+      border-bottom: 0;
+      border-top: 1px solid rgba(148, 163, 184, 0.09);
+      padding: 11px 22px 13px;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .section-label::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    .section-bar-bottom .section-label::before {
+      background: #f472b6;
+      box-shadow: 0 0 10px #f472b6;
+    }
+
+    .section-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .active-banner {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 20px;
+    }
+
+    .banner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .banner-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Scroll container ensures exact alignment even on narrow screens with 8 lanes */
+    .board-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+    }
+
+    .board-canvas {
+      padding: 0 18px;
+      min-width: 100%;
+    }
+
+    /* Shared Grid System: Exact Column Centers */
+    .lanes-row {
+      display: grid;
+      grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+      gap: 0;
+      width: 100%;
+    }
+
+    .participants-row {
+      position: relative;
+      z-index: 3;
+      padding-top: 16px;
+    }
+
+    .results-row {
+      position: relative;
+      z-index: 3;
+      padding-bottom: 16px;
+    }
+
+    .lane-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      padding: 0 4px;
+    }
+
+    /* Compact Entry Pills Centered Over Each Ladder Rail */
+    .entry-card {
+      position: relative;
+      width: 100%;
+      max-width: 104px;
+      height: 34px;
+      padding: 0 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .entry-card:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+
+    .entry-card:focus-within {
+      border-color: var(--accent, #38bdf8);
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #38bdf8) 28%, transparent);
+    }
+
+    .entry-card.is-active-participant {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, rgba(15, 23, 42, 0.92));
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+      transform: translateY(-1px);
+    }
+
+    .entry-card.is-highlighted {
+      border-color: var(--match-color, #38bdf8);
+      background: color-mix(in srgb, var(--match-color, #38bdf8) 18%, rgba(15, 23, 42, 0.94));
+      box-shadow: 0 0 22px color-mix(in srgb, var(--match-color, #38bdf8) 36%, transparent);
+      transform: translateY(1px);
+    }
+
+    .entry-card input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      outline: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-overflow: ellipsis;
+    }
+
+    .board-canvas[data-dense="true"] .entry-card {
+      max-width: 92px;
+      height: 32px;
+      padding: 0 4px;
+    }
+
+    .board-canvas[data-dense="true"] .entry-card input {
+      font-size: 11px;
+    }
+
+    /* Vertical Axis Connectors: Visually Locks Card Center to Ladder Rail */
+    .axis-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .axis-stem {
+      width: 2px;
+      height: 10px;
+      background: var(--rail);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .lane-cell.is-active .axis-stem {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .lane-cell.is-matched .axis-stem {
+      background: var(--match-color);
+      box-shadow: 0 0 10px var(--match-color);
+    }
+
+    .start-node {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      margin-bottom: -10px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: #0d1526;
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 3;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 32%, transparent);
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+    }
+
+    .start-node svg {
+      width: 8px;
+      height: 8px;
+      transform: translateX(0.5px);
+      fill: currentColor;
+    }
+
+    .start-node:hover,
+    .lane-cell.is-active .start-node {
+      background: var(--accent);
+      color: #070b14;
+      transform: scale(1.14);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 65%, transparent);
+    }
+
+    .end-node {
+      width: 10px;
+      height: 10px;
+      margin-top: -5px;
+      border-radius: 50%;
+      border: 2px solid var(--rail);
+      background: #0d1526;
+      z-index: 3;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .lane-cell.is-matched .end-node {
+      border-color: var(--match-color);
+      background: var(--match-color);
+      transform: scale(1.25);
+      box-shadow: 0 0 14px var(--match-color);
+    }
+
+    .match-badge {
+      margin-top: 5px;
+      min-height: 17px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: transparent;
+      background: transparent;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .match-badge.is-visible {
+      color: #070b14;
+      background: var(--match-color);
+      box-shadow: 0 3px 12px color-mix(in srgb, var(--match-color) 42%, transparent);
+    }
+
+    /* Ladder Stage */
+    .ladder-stage {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.04), transparent 72%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.55) 50%, rgba(15, 23, 42, 0.25) 100%);
+    }
+
+    #ladder {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .ladder-line {
+      stroke: var(--rail);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+
+    .ladder-rung {
+      stroke: var(--rung);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: opacity 0.25s ease;
+    }
+
+    .ladder-joint {
+      fill: #94a3b8;
+      opacity: 0.6;
+      transition: opacity 0.25s ease;
+    }
+
+    .ladder-stage.is-hidden-rungs .ladder-rung,
+    .ladder-stage.is-hidden-rungs .ladder-joint {
+      opacity: 0;
+    }
+
+    .mystery-veil {
+      position: absolute;
+      inset: 16% 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 17, 32, 0.68);
+      border-top: 1px dashed rgba(148, 163, 184, 0.22);
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 1;
+    }
+
+    .ladder-stage.is-hidden-rungs .mystery-veil {
+      opacity: 1;
+    }
+
+    .mystery-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* Keep active SVG trace above mystery veil */
+    #ladderTraceOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    .trace-glow {
+      fill: none;
+      stroke-width: 11;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.28;
+    }
+
+    .trace-core {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .trace-ghost {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.28;
+    }
+
+    .runner-halo {
+      opacity: 0.35;
+    }
+
+    .runner-dot {
+      stroke: #ffffff;
+      stroke-width: 2.2;
+    }
+
+    /* Footer & Summary */
+    .footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .summary-strip {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .summary-chip:hover,
+    .summary-chip.is-active {
+      border-color: var(--chip-color);
+      background: color-mix(in srgb, var(--chip-color) 16%, rgba(16, 24, 42, 0.94));
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .summary-chip .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--chip-color);
+      box-shadow: 0 0 8px var(--chip-color);
+    }
+
+    .summary-chip .chip-arrow {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .summary-chip strong {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Responsive */
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 16px, 1040px);
+        padding: 16px 0 36px;
+      }
+
+      header {
+        margin-bottom: 14px;
+      }
+
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .subtitle {
+        display: none;
+      }
+
+      .section-bar {
+        padding: 10px 14px 8px;
+      }
+
+      .section-bar-bottom {
+        padding: 9px 14px 11px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .section-hint {
+        font-size: 10.5px;
+      }
+
+      .board {
+        border-radius: 18px;
+      }
+
+      .board-canvas {
+        padding: 0 8px;
+        min-width: calc(var(--count, 4) * 66px);
+      }
+
+      .lane-cell {
+        padding: 0 2px;
+      }
+
+      .entry-card,
+      .board-canvas[data-dense="true"] .entry-card {
+        height: 32px;
+        padding: 0 3px;
+        border-radius: 8px;
+        max-width: 84px;
+      }
+
+      .entry-card input,
+      .board-canvas[data-dense="true"] .entry-card input {
+        font-size: 10.5px;
+      }
+
+      .start-node {
+        width: 18px;
+        height: 18px;
+        margin-bottom: -9px;
+      }
+
+      .match-badge {
+        font-size: 9.5px;
+        padding: 1px 5px;
+      }
+
+      .ladder-stage {
+        height: 360px;
+      }
+
+      .btn {
+        height: 35px;
+        padding: 0 11px;
+        font-size: 12px;
+      }
+
+      .stepper {
+        height: 35px;
+      }
+
+      .stepper-btn {
+        width: 27px;
+        height: 27px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3V21M18 3V21" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M6 8H18M6 16H18" stroke="#f472b6" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>사다리타기</h1>
+          <span class="subtitle">참가자를 눌러 운명의 경로를 확인하세요</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="stepper" role="group" aria-label="참가자 수 조절">
+          <button class="stepper-btn" id="removeBtn" type="button" aria-label="참가자 줄이기" title="참가자 줄이기">−</button>
+          <span class="count-badge" id="countBadge">4명</span>
+          <button class="stepper-btn" id="addBtn" type="button" aria-label="참가자 늘리기" title="참가자 늘리기">＋</button>
+        </div>
+        <button class="btn" id="hideBtn" type="button" aria-pressed="false">
+          <span id="hideBtnText">사다리 가리기</span>
+        </button>
+        <button class="btn" id="shuffleBtn" type="button">다시 섞기</button>
+      </div>
+    </header>
+
+    <section class="board" aria-label="사다리타기 판">
+      <div class="section-bar">
+        <span class="section-label">참가자</span>
+        <span class="section-hint">이름 클릭해 수정 · 아래 버튼으로 출발</span>
+      </div>
+
+      <div class="board-scroll">
+        <div class="board-canvas" id="boardCanvas" style="--count: 4;">
+          <div class="lanes-row participants-row" id="participants"></div>
+
+          <div class="ladder-stage" id="ladderStage">
+            <svg id="ladder" role="img" aria-label="사다리 그림"></svg>
+            <div class="mystery-veil" aria-hidden="true">
+              <span class="mystery-pill">사다리 숨김</span>
+            </div>
+            <svg id="ladderTraceOverlay" aria-hidden="true"></svg>
+          </div>
+
+          <div class="lanes-row results-row" id="results"></div>
+        </div>
+      </div>
+
+      <div class="section-bar section-bar-bottom">
+        <span class="section-label">결과</span>
+        <div class="active-banner" id="activeBanner">참가자를 선택하거나 전체 결과를 확인해보세요</div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <button class="btn btn-primary" id="runBtn" type="button">전체 결과 보기</button>
+      <div class="summary-strip" id="summaryStrip" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <script>
+    const PARTICIPANT_NAMES = ["김사자", "박호랑", "이토끼", "최여우", "정곰", "한고래", "윤펭귄", "강부엉"];
+    const RESULT_NAMES = ["커피 사기", "간식 사기", "당첨", "꽝", "치킨 사기", "일등", "자리 바꾸기", "휴식"];
+    const COLORS = ["#ff6b8b", "#38bdf8", "#34d399", "#a78bfa", "#fbbf24", "#2dd4bf", "#f472b6", "#818cf8"];
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    let participantCount = 4;
+    let rungs = [];
+    let rows = [];
+    let animationToken = 0;
+    let rafId = null;
+    let isHiddenRungs = false;
+    let activeParticipant = null;
+    let completedTraces = []; // [{ startColumn, endColumn, color }]
+
+    const boardCanvas = document.getElementById("boardCanvas");
+    const participantsEl = document.getElementById("participants");
+    const resultsEl = document.getElementById("results");
+    const ladderStage = document.getElementById("ladderStage");
+    const ladderEl = document.getElementById("ladder");
+    const traceOverlayEl = document.getElementById("ladderTraceOverlay");
+    const activeBannerEl = document.getElementById("activeBanner");
+    const summaryStripEl = document.getElementById("summaryStrip");
+    const runBtn = document.getElementById("runBtn");
+    const hideBtn = document.getElementById("hideBtn");
+    const hideBtnText = document.getElementById("hideBtnText");
+
+    function makeRows() {
+      rows = Array.from({ length: participantCount }, (_, i) => ({
+        participant: PARTICIPANT_NAMES[i],
+        result: RESULT_NAMES[i]
+      }));
+    }
+
+    function collectRows() {
+      document.querySelectorAll('[data-role="participant"]').forEach(input => {
+        const idx = Number(input.dataset.index);
+        if (rows[idx]) rows[idx].participant = input.value;
+      });
+      document.querySelectorAll('[data-role="result"]').forEach(input => {
+        const idx = Number(input.dataset.index);
+        if (rows[idx]) rows[idx].result = input.value;
+      });
+    }
+
+    function makeLadder() {
+      const levels = 12;
+      rungs = Array.from({ length: levels }, () => Array(participantCount - 1).fill(false));
+      for (let level = 0; level < levels; level++) {
+        for (let col = 0; col < participantCount - 1; col++) {
+          if (col > 0 && rungs[level][col - 1]) continue;
+          rungs[level][col] = Math.random() < 0.46;
+        }
+      }
+      // Guarantee every gap has at least one rung so no rail is completely isolated
+      for (let col = 0; col < participantCount - 1; col++) {
+        const hasRung = rungs.some(row => row[col]);
+        if (!hasRung) {
+          const candidates = [];
+          for (let level = 0; level < levels; level++) {
+            const leftBusy = col > 0 && rungs[level][col - 1];
+            const rightBusy = col < participantCount - 2 && rungs[level][col + 1];
+            if (!leftBusy && !rightBusy) candidates.push(level);
+          }
+          if (candidates.length > 0) {
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            rungs[pick][col] = true;
+          }
+        }
+      }
+    }
+
+    function getStageMetrics() {
+      const stageRect = ladderStage.getBoundingClientRect();
+      const width = Math.max(stageRect.width, 200);
+      const height = Math.max(stageRect.height, 260);
+      const cells = participantsEl.querySelectorAll(".lane-cell");
+
+      const xs = [];
+      for (let i = 0; i < participantCount; i++) {
+        if (cells[i] && stageRect.width > 0) {
+          const cellRect = cells[i].getBoundingClientRect();
+          xs.push(cellRect.left + cellRect.width / 2 - stageRect.left);
+        } else {
+          xs.push(((i + 0.5) / participantCount) * width);
+        }
+      }
+      return { width, height, xs };
+    }
+
+    function renderInputs() {
+      participantsEl.innerHTML = "";
+      resultsEl.innerHTML = "";
+      boardCanvas.style.setProperty("--count", participantCount);
+      boardCanvas.dataset.dense = participantCount >= 6 ? "true" : "false";
+
+      for (let i = 0; i < participantCount; i++) {
+        const color = COLORS[i % COLORS.length];
+
+        // Participant lane cell
+        const pCell = document.createElement("div");
+        pCell.className = "lane-cell participant-cell";
+        pCell.dataset.participantIndex = i;
+        pCell.style.setProperty("--accent", color);
+
+        const pCard = document.createElement("div");
+        pCard.className = "entry-card participant-card";
+        const pInput = document.createElement("input");
+        pInput.type = "text";
+        pInput.setAttribute("aria-label", `참가자 ${i + 1}`);
+        pInput.dataset.role = "participant";
+        pInput.dataset.index = i;
+        pInput.value = rows[i]?.participant ?? PARTICIPANT_NAMES[i];
+        const startBtn = document.createElement("button");
+        startBtn.type = "button";
+        startBtn.className = "start-node";
+        startBtn.setAttribute("aria-label", `${pInput.value || `참가자 ${i + 1}`} 출발`);
+        startBtn.title = "클릭해서 출발";
+        startBtn.innerHTML = `<svg viewBox="0 0 10 10" aria-hidden="true"><polygon points="2,1.5 8.5,5 2,8.5"/></svg>`;
+        startBtn.addEventListener("click", () => animateTrace(i));
+
+        pInput.addEventListener("input", () => {
+          rows[i].participant = pInput.value;
+          startBtn.setAttribute("aria-label", `${pInput.value || `참가자 ${i + 1}`} 출발`);
+          refreshMatchedLabels();
+        });
+        pInput.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            pInput.blur();
+            animateTrace(i);
+          }
+        });
+        pCard.appendChild(pInput);
+
+        const pAxis = document.createElement("div");
+        pAxis.className = "axis-connector";
+
+        const pStem = document.createElement("span");
+        pStem.className = "axis-stem";
+
+        pAxis.appendChild(pStem);
+        pAxis.appendChild(startBtn);
+        pCell.appendChild(pCard);
+        pCell.appendChild(pAxis);
+        participantsEl.appendChild(pCell);
+
+        // Result lane cell
+        const rCell = document.createElement("div");
+        rCell.className = "lane-cell result-cell";
+        rCell.dataset.resultIndex = i;
+
+        const rAxis = document.createElement("div");
+        rAxis.className = "axis-connector";
+
+        const endNode = document.createElement("span");
+        endNode.className = "end-node";
+
+        const rStem = document.createElement("span");
+        rStem.className = "axis-stem";
+
+        rAxis.appendChild(endNode);
+        rAxis.appendChild(rStem);
+
+        const rCard = document.createElement("div");
+        rCard.className = "entry-card result-card";
+        const rInput = document.createElement("input");
+        rInput.type = "text";
+        rInput.setAttribute("aria-label", `결과 ${i + 1}`);
+        rInput.dataset.role = "result";
+        rInput.dataset.index = i;
+        rInput.value = rows[i]?.result ?? RESULT_NAMES[i];
+        rInput.addEventListener("input", () => {
+          rows[i].result = rInput.value;
+          refreshMatchedLabels();
+        });
+        rCard.appendChild(rInput);
+
+        const matchBadge = document.createElement("span");
+        matchBadge.className = "match-badge";
+        matchBadge.dataset.badgeIndex = i;
+
+        rCell.appendChild(rAxis);
+        rCell.appendChild(rCard);
+        rCell.appendChild(matchBadge);
+        resultsEl.appendChild(rCell);
+      }
+
+      document.getElementById("countBadge").textContent = `${participantCount}명`;
+      document.getElementById("removeBtn").disabled = participantCount <= 2;
+      document.getElementById("addBtn").disabled = participantCount >= 8;
+    }
+
+    function renderLadder() {
+      const { width, height, xs } = getStageMetrics();
+      ladderEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      traceOverlayEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      ladderEl.innerHTML = "";
+
+      const top = 0;
+      const bottom = height;
+      const padY = 26;
+      const usableH = bottom - padY * 2;
+
+      // Vertical rails
+      for (let i = 0; i < participantCount; i++) {
+        const line = document.createElementNS(SVG_NS, "line");
+        line.setAttribute("x1", xs[i]);
+        line.setAttribute("y1", top);
+        line.setAttribute("x2", xs[i]);
+        line.setAttribute("y2", bottom);
+        line.setAttribute("class", "ladder-line");
+        ladderEl.appendChild(line);
+      }
+
+      // Horizontal rungs + subtle rail joints
+      for (let level = 0; level < rungs.length; level++) {
+        const y = padY + ((level + 0.5) / rungs.length) * usableH;
+        for (let col = 0; col < participantCount - 1; col++) {
+          if (!rungs[level][col]) continue;
+          const x1 = xs[col];
+          const x2 = xs[col + 1];
+
+          const rung = document.createElementNS(SVG_NS, "line");
+          rung.setAttribute("x1", x1);
+          rung.setAttribute("y1", y);
+          rung.setAttribute("x2", x2);
+          rung.setAttribute("y2", y);
+          rung.setAttribute("class", "ladder-rung");
+          ladderEl.appendChild(rung);
+
+          [x1, x2].forEach(cx => {
+            const joint = document.createElementNS(SVG_NS, "circle");
+            joint.setAttribute("cx", cx);
+            joint.setAttribute("cy", y);
+            joint.setAttribute("r", "2.6");
+            joint.setAttribute("class", "ladder-joint");
+            ladderEl.appendChild(joint);
+          });
+        }
+      }
+    }
+
+    function tracePath(startColumn) {
+      const { height, xs } = getStageMetrics();
+      const top = 0;
+      const bottom = height;
+      const padY = 26;
+      const usableH = bottom - padY * 2;
+
+      let col = startColumn;
+      const points = [[xs[col], top]];
+
+      for (let level = 0; level < rungs.length; level++) {
+        const nextY = padY + ((level + 0.5) / rungs.length) * usableH;
+        points.push([xs[col], nextY]);
+        if (col < participantCount - 1 && rungs[level][col]) {
+          col++;
+          points.push([xs[col], nextY]);
+        } else if (col > 0 && rungs[level][col - 1]) {
+          col--;
+          points.push([xs[col], nextY]);
+        }
+      }
+
+      points.push([xs[col], bottom]);
+      return { points, endColumn: col };
+    }
+
+    function clearVisualHighlights({ keepSummary = false } = {}) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      traceOverlayEl.innerHTML = "";
+      document.querySelectorAll(".participant-cell").forEach(el => {
+        el.classList.remove("is-active");
+        el.querySelector(".participant-card")?.classList.remove("is-active-participant");
+      });
+      document.querySelectorAll(".result-cell").forEach(el => {
+        el.classList.remove("is-matched");
+        el.style.removeProperty("--match-color");
+        el.querySelector(".result-card")?.classList.remove("is-highlighted");
+        const badge = el.querySelector(".match-badge");
+        if (badge) {
+          badge.classList.remove("is-visible");
+          badge.textContent = "";
+        }
+      });
+      if (!keepSummary) {
+        completedTraces = [];
+        activeParticipant = null;
+        summaryStripEl.innerHTML = "";
+        activeBannerEl.textContent = "참가자를 선택하거나 전체 결과를 확인해보세요";
+      }
+    }
+
+    function setBanner(startColumn, endColumn, color) {
+      const pName = (rows[startColumn]?.participant || `참가자 ${startColumn + 1}`).trim();
+      const rName = (rows[endColumn]?.result || `결과 ${endColumn + 1}`).trim();
+      activeBannerEl.innerHTML = "";
+      const pill = document.createElement("span");
+      pill.className = "banner-pill";
+      const dot = document.createElement("span");
+      dot.className = "banner-dot";
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 8px ${color}`;
+      const text = document.createElement("span");
+      text.textContent = `${pName} → ${rName}`;
+      pill.appendChild(dot);
+      pill.appendChild(text);
+      activeBannerEl.appendChild(pill);
+    }
+
+    function highlightResultCell(startColumn, endColumn, color) {
+      const rCell = document.querySelector(`.result-cell[data-result-index="${endColumn}"]`);
+      if (!rCell) return;
+      rCell.classList.add("is-matched");
+      rCell.style.setProperty("--match-color", color);
+      rCell.querySelector(".result-card")?.classList.add("is-highlighted");
+      const badge = rCell.querySelector(".match-badge");
+      if (badge) {
+        badge.textContent = (rows[startColumn]?.participant || `참가자 ${startColumn + 1}`).trim();
+        badge.classList.add("is-visible");
+      }
+    }
+
+    function drawStaticTrace(startColumn, { ghost = false } = {}) {
+      const { points } = tracePath(startColumn);
+      const color = COLORS[startColumn % COLORS.length];
+      const ptsStr = points.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
+
+      if (ghost) {
+        const ghostLine = document.createElementNS(SVG_NS, "polyline");
+        ghostLine.setAttribute("points", ptsStr);
+        ghostLine.setAttribute("class", "trace-ghost");
+        ghostLine.setAttribute("stroke", color);
+        traceOverlayEl.appendChild(ghostLine);
+        return;
+      }
+
+      const glow = document.createElementNS(SVG_NS, "polyline");
+      glow.setAttribute("points", ptsStr);
+      glow.setAttribute("class", "trace-glow");
+      glow.setAttribute("stroke", color);
+
+      const core = document.createElementNS(SVG_NS, "polyline");
+      core.setAttribute("points", ptsStr);
+      core.setAttribute("class", "trace-core");
+      core.setAttribute("stroke", color);
+
+      const endPt = points[points.length - 1];
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("cx", endPt[0]);
+      dot.setAttribute("cy", endPt[1] - 4);
+      dot.setAttribute("r", "5.5");
+      dot.setAttribute("fill", color);
+      dot.setAttribute("class", "runner-dot");
+
+      traceOverlayEl.appendChild(glow);
+      traceOverlayEl.appendChild(core);
+      traceOverlayEl.appendChild(dot);
+    }
+
+    function redrawActiveTracesOnResize() {
+      traceOverlayEl.innerHTML = "";
+      if (completedTraces.length > 0 && activeParticipant === null) {
+        completedTraces.forEach(item => drawStaticTrace(item.startColumn, { ghost: true }));
+      } else if (activeParticipant !== null) {
+        completedTraces.forEach(item => {
+          if (item.startColumn !== activeParticipant) {
+            drawStaticTrace(item.startColumn, { ghost: true });
+          }
+        });
+        drawStaticTrace(activeParticipant, { ghost: false });
+      }
+    }
+
+    function playSingleTrace(startColumn, duration = 760, token) {
+      return new Promise(resolve => {
+        const { points, endColumn } = tracePath(startColumn);
+        const color = COLORS[startColumn % COLORS.length];
+        const ptsStr = points.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
+
+        const glow = document.createElementNS(SVG_NS, "polyline");
+        glow.setAttribute("points", ptsStr);
+        glow.setAttribute("class", "trace-glow");
+        glow.setAttribute("stroke", color);
+
+        const core = document.createElementNS(SVG_NS, "polyline");
+        core.setAttribute("points", ptsStr);
+        core.setAttribute("class", "trace-core");
+        core.setAttribute("stroke", color);
+
+        const halo = document.createElementNS(SVG_NS, "circle");
+        halo.setAttribute("r", "11");
+        halo.setAttribute("fill", color);
+        halo.setAttribute("class", "runner-halo");
+
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("r", "5.5");
+        dot.setAttribute("fill", color);
+        dot.setAttribute("class", "runner-dot");
+
+        traceOverlayEl.appendChild(glow);
+        traceOverlayEl.appendChild(core);
+        traceOverlayEl.appendChild(halo);
+        traceOverlayEl.appendChild(dot);
+
+        const totalLength = core.getTotalLength();
+        [glow, core].forEach(el => {
+          el.style.strokeDasharray = totalLength;
+          el.style.strokeDashoffset = totalLength;
+        });
+
+        const startPt = core.getPointAtLength(0);
+        halo.setAttribute("cx", startPt.x);
+        halo.setAttribute("cy", startPt.y);
+        dot.setAttribute("cx", startPt.x);
+        dot.setAttribute("cy", startPt.y);
+
+        const startTime = performance.now();
+
+        function step(now) {
+          if (token !== animationToken) {
+            resolve(null);
+            return;
+          }
+          const raw = Math.min((now - startTime) / duration, 1);
+          // Smooth easeInOutCubic
+          const eased = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+          const dist = eased * totalLength;
+          const offset = totalLength - dist;
+
+          glow.style.strokeDashoffset = offset;
+          core.style.strokeDashoffset = offset;
+
+          const pt = core.getPointAtLength(dist);
+          halo.setAttribute("cx", pt.x);
+          halo.setAttribute("cy", pt.y);
+          dot.setAttribute("cx", pt.x);
+          dot.setAttribute("cy", pt.y);
+
+          if (raw < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            rafId = null;
+            halo.remove();
+            dot.setAttribute("cy", Math.max(pt.y - 4, 0));
+            resolve({ startColumn, endColumn, color });
+          }
+        }
+
+        rafId = requestAnimationFrame(step);
+      });
+    }
+
+    async function animateTrace(startColumn) {
+      runBtn.disabled = false;
+      const token = ++animationToken;
+      const hadSummary = completedTraces.length > 0;
+      clearVisualHighlights({ keepSummary: hadSummary });
+      activeParticipant = startColumn;
+
+      // Keep subtle ghosts if full summary already exists
+      if (hadSummary) {
+        completedTraces.forEach(item => {
+          if (item.startColumn !== startColumn) {
+            drawStaticTrace(item.startColumn, { ghost: true });
+          }
+        });
+      }
+
+      const pCell = document.querySelector(`.participant-cell[data-participant-index="${startColumn}"]`);
+      pCell?.classList.add("is-active");
+      pCell?.querySelector(".participant-card")?.classList.add("is-active-participant");
+
+      updateSummaryChipActive(startColumn);
+      activeBannerEl.textContent = `${(rows[startColumn]?.participant || `참가자 ${startColumn + 1}`).trim()} 이동 중...`;
+
+      const result = await playSingleTrace(startColumn, 780, token);
+      if (!result || token !== animationToken) return;
+
+      highlightResultCell(result.startColumn, result.endColumn, result.color);
+      setBanner(result.startColumn, result.endColumn, result.color);
+    }
+
+    function renderSummaryStrip() {
+      summaryStripEl.innerHTML = "";
+      completedTraces.forEach(({ startColumn, endColumn, color }) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "summary-chip";
+        chip.dataset.startColumn = startColumn;
+        chip.style.setProperty("--chip-color", color);
+
+        const dot = document.createElement("span");
+        dot.className = "chip-dot";
+
+        const pText = document.createElement("span");
+        pText.textContent = (rows[startColumn]?.participant || `참가자 ${startColumn + 1}`).trim();
+
+        const arrow = document.createElement("span");
+        arrow.className = "chip-arrow";
+        arrow.textContent = "→";
+
+        const rText = document.createElement("strong");
+        rText.textContent = (rows[endColumn]?.result || `결과 ${endColumn + 1}`).trim();
+
+        chip.appendChild(dot);
+        chip.appendChild(pText);
+        chip.appendChild(arrow);
+        chip.appendChild(rText);
+        chip.addEventListener("click", () => animateTrace(startColumn));
+        summaryStripEl.appendChild(chip);
+      });
+    }
+
+    function updateSummaryChipActive(startColumn) {
+      summaryStripEl.querySelectorAll(".summary-chip").forEach(chip => {
+        chip.classList.toggle("is-active", Number(chip.dataset.startColumn) === startColumn);
+      });
+    }
+
+    function refreshMatchedLabels() {
+      if (completedTraces.length > 0) {
+        renderSummaryStrip();
+        completedTraces.forEach(({ startColumn, endColumn }) => {
+          const badge = document.querySelector(`.match-badge[data-badge-index="${endColumn}"]`);
+          if (badge && badge.classList.contains("is-visible")) {
+            badge.textContent = (rows[startColumn]?.participant || `참가자 ${startColumn + 1}`).trim();
+          }
+        });
+        if (activeParticipant !== null) {
+          updateSummaryChipActive(activeParticipant);
+        }
+      }
+      if (activeParticipant !== null) {
+        const { endColumn } = tracePath(activeParticipant);
+        const color = COLORS[activeParticipant % COLORS.length];
+        const badge = document.querySelector(`.match-badge[data-badge-index="${endColumn}"]`);
+        if (badge && badge.classList.contains("is-visible")) {
+          badge.textContent = (rows[activeParticipant]?.participant || `참가자 ${activeParticipant + 1}`).trim();
+          setBanner(activeParticipant, endColumn, color);
+        }
+      }
+    }
+
+    async function runAll() {
+      const token = ++animationToken;
+      runBtn.disabled = true;
+      clearVisualHighlights({ keepSummary: false });
+
+      const allResults = [];
+
+      for (let i = 0; i < participantCount; i++) {
+        if (token !== animationToken) return;
+
+        // Draw previous paths as subtle ghosts
+        traceOverlayEl.innerHTML = "";
+        allResults.forEach(item => drawStaticTrace(item.startColumn, { ghost: true }));
+
+        document.querySelectorAll(".participant-cell").forEach(el => {
+          el.classList.remove("is-active");
+          el.querySelector(".participant-card")?.classList.remove("is-active-participant");
+        });
+        const pCell = document.querySelector(`.participant-cell[data-participant-index="${i}"]`);
+        pCell?.classList.add("is-active");
+        pCell?.querySelector(".participant-card")?.classList.add("is-active-participant");
+        activeBannerEl.textContent = `${(rows[i]?.participant || `참가자 ${i + 1}`).trim()} 확인 중...`;
+
+        const res = await playSingleTrace(i, 460, token);
+        if (!res || token !== animationToken) return;
+
+        allResults.push(res);
+        highlightResultCell(res.startColumn, res.endColumn, res.color);
+        setBanner(res.startColumn, res.endColumn, res.color);
+
+        await new Promise(r => setTimeout(r, 140));
+      }
+
+      if (token !== animationToken) return;
+
+      // Show all subtle traces & all matched badges + summary chips
+      document.querySelectorAll(".participant-cell").forEach(el => {
+        el.classList.remove("is-active");
+        el.querySelector(".participant-card")?.classList.remove("is-active-participant");
+      });
+      traceOverlayEl.innerHTML = "";
+      allResults.forEach(item => drawStaticTrace(item.startColumn, { ghost: true }));
+
+      completedTraces = allResults;
+      activeParticipant = null;
+      renderSummaryStrip();
+      activeBannerEl.textContent = "전체 결과가 완료되었습니다 · 아래 항목을 눌러 경로를 다시 볼 수 있어요";
+      runBtn.disabled = false;
+    }
+
+    function updateBoard() {
+      animationToken++;
+      runBtn.disabled = false;
+      clearVisualHighlights({ keepSummary: false });
+      renderInputs();
+      makeLadder();
+      requestAnimationFrame(() => {
+        renderLadder();
+      });
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      if (participantCount >= 8) return;
+      collectRows();
+      const prev = rows.map(r => ({ ...r }));
+      participantCount++;
+      rows = Array.from({ length: participantCount }, (_, i) =>
+        prev[i] || { participant: PARTICIPANT_NAMES[i], result: RESULT_NAMES[i] }
+      );
+      updateBoard();
+    });
+
+    document.getElementById("removeBtn").addEventListener("click", () => {
+      if (participantCount <= 2) return;
+      collectRows();
+      const prev = rows.map(r => ({ ...r }));
+      participantCount--;
+      rows = prev.slice(0, participantCount);
+      updateBoard();
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      collectRows();
+      updateBoard();
+    });
+
+    hideBtn.addEventListener("click", () => {
+      isHiddenRungs = !isHiddenRungs;
+      ladderStage.classList.toggle("is-hidden-rungs", isHiddenRungs);
+      hideBtn.classList.toggle("is-active", isHiddenRungs);
+      hideBtn.setAttribute("aria-pressed", String(isHiddenRungs));
+      hideBtnText.textContent = isHiddenRungs ? "사다리 보이기" : "사다리 가리기";
+    });
+
+    runBtn.addEventListener("click", runAll);
+
+    // Keep SVG rails and active traces pixel-aligned on any resize
+    const resizeObserver = new ResizeObserver(() => {
+      renderLadder();
+      redrawActiveTracesOnResize();
+    });
+    resizeObserver.observe(ladderStage);
+
+    makeRows();
+    renderInputs();
+    makeLadder();
+    requestAnimationFrame(() => {
+      renderLadder();
+    });
+  </script>
+</body>
+</html>
